@@ -1,0 +1,49 @@
+# Ignore Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Ignore conversion states (user-specific)
+conversion_states/*.json
+
+# Ignore temporary processing files
+temp_processing/
+recovered_videos/
+
+# Ignore logs
+*.log
+
+# Ignore output videos (user-generated)
+90fps_output/
+*_90fps.mp4
+
+# Ignore personal token/keys
+admin_token.txt
+key.docx
+~$*
+
+# Ignore RIFE binaries (users need to download separately)
+rife-ncnn-vulkan.exe
+vcomp140.dll
+
+# Ignore IDE/Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Ignore backup files
+*.bak
+*.backup
+archive/
+
+# Keep folder structure but ignore contents
+uploads/tmp/*
+!uploads/tmp/.gitkeep

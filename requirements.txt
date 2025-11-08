@@ -1,0 +1,14 @@
+# VR Video FPS Converter - Python Dependencies
+
+# Core dependencies (if needed for future extensions)
+# Currently, the main dependencies are:
+# - FFmpeg (external)
+# - rife-ncnn-vulkan (external)
+
+# Note: This project primarily uses Python standard library
+# No additional pip packages are required for basic functionality
+
+# Optional: For future enhancements
+# opencv-python>=4.5.0  # For advanced video processing
+# pillow>=8.0.0         # For image manipulation
+# numpy>=1.19.0         # For numerical operations

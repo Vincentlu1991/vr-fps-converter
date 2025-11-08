@@ -1,0 +1,48 @@
+{
+  "encoding": {
+    "codec": "libx265",
+    "crf": 15,
+    "preset": "slow",
+    "pixel_format": "yuv420p10le",
+    "x265_params": "profile=main10:level=5.1:high-tier=1:ref=6:bframes=8:b-adapt=2:rd=6:psy-rd=2.0:aq-mode=3:aq-strength=0.8:deblock=1,1"
+  },
+  "fps_conversion": {
+    "source_fps": 60,
+    "target_fps": 90,
+    "multiplier": 1.5
+  },
+  "rife": {
+    "model": "rife-v4.6",
+    "gpu_threads": "1:2:2",
+    "verbose": true
+  },
+  "processing": {
+    "max_workers": 1,
+    "temp_dir": "temp_processing",
+    "cleanup_temp": true,
+    "frame_format": "png"
+  },
+  "vr_formats": {
+    "360_aspect_ratio": 2.0,
+    "180_sbs_aspect_ratio": 1.0,
+    "180_ou_aspect_ratio": 0.5,
+    "tolerance": 0.1
+  },
+  "audio": {
+    "codec": "aac",
+    "bitrate": "320k",
+    "copy_audio": true
+  },
+  "output": {
+    "container": "mp4",
+    "suffix": "_90fps",
+    "directory": "90fps_output",
+    "faststart": true
+  },
+  "supported_formats": [".mp4", ".mov", ".avi", ".mkv", ".m4v", ".webm"],
+  "logging": {
+    "level": "INFO",
+    "file": "vr_fps_converter.log",
+    "console": true
+  }
+}
