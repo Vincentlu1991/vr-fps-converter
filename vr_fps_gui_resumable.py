@@ -113,6 +113,22 @@ class VRFPSConverterGUIResumable:
         self.clip_duration_var = tk.StringVar(value="60")
         self.clip_duration_entry = ttk.Entry(clip_frame, textvariable=self.clip_duration_var, width=10)
         self.clip_duration_entry.grid(row=0, column=3, sticky=tk.W, padx=(5, 0))
+        
+        # Chunked processing option (NEW)
+        ttk.Label(clip_frame, text="Chunked Mode:").grid(row=0, column=4, sticky=tk.W, padx=(15, 5))
+        self.chunked_mode_var = tk.BooleanVar(value=False)
+        self.chunked_checkbox = ttk.Checkbutton(
+            clip_frame, 
+            text="Enable (saves disk space)", 
+            variable=self.chunked_mode_var,
+            command=self.on_chunked_mode_change
+        )
+        self.chunked_checkbox.grid(row=0, column=5, sticky=tk.W)
+        
+        ttk.Label(clip_frame, text="Chunk Size (s):").grid(row=0, column=6, sticky=tk.W, padx=(10, 5))
+        self.chunk_size_var = tk.StringVar(value="300")
+        self.chunk_size_entry = ttk.Entry(clip_frame, textvariable=self.chunk_size_var, width=8, state=tk.DISABLED)
+        self.chunk_size_entry.grid(row=0, column=7, sticky=tk.W)
 
         # Info labels: video duration and clip preview
         self.video_duration_label = ttk.Label(clip_frame, text="Video length: unknown")
@@ -246,6 +262,20 @@ class VRFPSConverterGUIResumable:
             self.video_duration_label.config(text="Video length: unknown")
         finally:
             self.update_clip_preview()
+    
+    def on_chunked_mode_change(self):
+        """处理分块模式切换"""
+        if self.chunked_mode_var.get():
+            self.chunk_size_entry.config(state=tk.NORMAL)
+            # 禁用裁剪设置（分块模式会处理整个视频）
+            self.clip_start_entry.config(state=tk.DISABLED)
+            self.clip_duration_entry.config(state=tk.DISABLED)
+            self.log_message("ℹ️ 分块模式已启用 - 将自动分段处理以节省磁盘空间")
+        else:
+            self.chunk_size_entry.config(state=tk.DISABLED)
+            self.clip_start_entry.config(state=tk.NORMAL)
+            self.clip_duration_entry.config(state=tk.NORMAL)
+            self.log_message("ℹ️ 分块模式已禁用")
 
     def update_clip_preview(self):
         """Update clip range preview label based on start seconds and known duration."""
@@ -665,6 +695,32 @@ class VRFPSConverterGUIResumable:
             self.progress_label.config(text="Initializing...")
             self.time_label.config(text="Elapsed: 0s")
             self.eta_label.config(text="")
+            
+            # Check if chunked mode is enabled
+            use_chunked = self.chunked_mode_var.get()
+            
+            if use_chunked and input_path.is_file():
+                # Use chunked processing
+                self.log_message("🔄 Using chunked processing mode")
+                chunk_size = int(self.chunk_size_var.get()) if self.chunk_size_var.get().isdigit() else 300
+                
+                from chunked_processor import ChunkedVideoProcessor
+                processor = ChunkedVideoProcessor(chunk_duration=chunk_size)
+                
+                result = processor.process_video_chunked(
+                    input_path,
+                    output_path,
+                    self.base_converter,
+                    progress_callback=lambda stage, progress, message, details=None: 
+                        self.root.after(0, lambda: self.update_progress_ui(stage, progress, message, details))
+                )
+                
+                if result:
+                    self.log_message(f"✅ Conversion completed: {result}")
+                else:
+                    self.log_message("❌ Conversion failed")
+                    
+                return
             
             if input_path.is_file():
                 # Single file with clip; adjust start if exceeds duration
