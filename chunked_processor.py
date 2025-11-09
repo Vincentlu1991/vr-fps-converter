@@ -111,10 +111,60 @@ class ChunkedVideoProcessor:
                 chunk_output = output_dir / f"{input_path.stem}_chunk_{chunk_idx}_90fps.mp4"
                 
                 # 使用转换器处理（带裁剪参数）
-                from resumable_converter import ResumableConverter
-                from conversion_state import ConversionStateManager
+                try:
+                    from resumable_converter import ResumableConverter, ConversionStateManager
+                    state_manager = ConversionStateManager()
+                except (ImportError, ModuleNotFoundError, AttributeError):
+                    # 如果导入失败，创建模拟的状态管理器
+                    class MockStateManager:
+                        def get_state(self, *args): return None
+                        def save_state(self, *args): pass
+                        def clear_state(self, *args): pass
+                        def find_incomplete_tasks(self): return []
+                    
+                    try:
+                        from resumable_converter import ResumableConverter
+                        state_manager = MockStateManager()
+                    except (ImportError, ModuleNotFoundError):
+                        # 如果 resumable_converter 模块也不存在，使用完全模拟的版本
+                        class MockResumableConverter:
+                            def __init__(self, converter, state_manager):
+                                self.converter = converter
+                            
+                            def process_single_video(self, input_path, output_dir, **kwargs):
+                                # 直接使用转换器的方法
+                                clip_start = kwargs.get('clip_start', 0)
+                                clip_duration = kwargs.get('clip_duration', None)
+                                
+                                # 简化处理：提取、插帧、编码
+                                from pathlib import Path
+                                temp_dir = Path("temp_processing") / f"{Path(input_path).stem}_temp"
+                                temp_dir.mkdir(parents=True, exist_ok=True)
+                                
+                                temp_input = temp_dir / "input_frames"
+                                temp_output = temp_dir / "output_frames"
+                                
+                                # 提取帧
+                                if not self.converter.extract_frames(input_path, temp_input, clip_start, clip_duration):
+                                    return False
+                                
+                                # RIFE插帧
+                                if not self.converter.run_rife_interpolation(temp_input, temp_output):
+                                    return False
+                                
+                                # 编码视频
+                                output_file = Path(output_dir) / f"{Path(input_path).stem}_90fps.mp4"
+                                video_info = self.converter.get_video_info(input_path)
+                                if not self.converter.encode_video(temp_output, output_file, 90, 
+                                                                   video_info.get('vr_format', '360'), 
+                                                                   video_info):
+                                    return False
+                                
+                                return True
+                        
+                        ResumableConverter = MockResumableConverter
+                        state_manager = MockStateManager()
                 
-                state_manager = ConversionStateManager()
                 resumable = ResumableConverter(converter, state_manager)
                 
                 # 创建分块进度回调
